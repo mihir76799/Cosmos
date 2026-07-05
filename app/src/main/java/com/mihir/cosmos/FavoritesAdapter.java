@@ -10,10 +10,16 @@ import java.util.List;
 
 public class FavoritesAdapter extends RecyclerView.Adapter<FavoritesAdapter.ViewHolder> {
 
-    private List<String> titles;
+    public interface OnFavoriteClickListener {
+        void onFavoriteClick(FavoriteItem item);
+    }
 
-    public FavoritesAdapter(List<String> titles) {
-        this.titles = titles;
+    private final List<FavoriteItem> favorites;
+    private final OnFavoriteClickListener listener;
+
+    public FavoritesAdapter(List<FavoriteItem> favorites, OnFavoriteClickListener listener) {
+        this.favorites = favorites;
+        this.listener = listener;
     }
 
     @NonNull
@@ -26,18 +32,19 @@ public class FavoritesAdapter extends RecyclerView.Adapter<FavoritesAdapter.View
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        holder.textView.setText(titles.get(position));
+        FavoriteItem item = favorites.get(position);
+        holder.textView.setText(item.isLegacy ? item.title + "  (tap to re-save)" : item.title);
         holder.textView.setTextColor(0xFFFFFFFF);
+        holder.itemView.setOnClickListener(v -> listener.onFavoriteClick(item));
     }
 
     @Override
     public int getItemCount() {
-        return titles.size();
+        return favorites.size();
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
         TextView textView;
-
         ViewHolder(View itemView) {
             super(itemView);
             textView = itemView.findViewById(android.R.id.text1);

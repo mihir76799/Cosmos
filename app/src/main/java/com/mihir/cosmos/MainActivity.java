@@ -24,7 +24,7 @@ public class MainActivity extends AppCompatActivity {
     private SpaceEventAdapter adapter;
     private List<SpaceEvent> events = new ArrayList<>();
 
-    private static final String API_KEY = "ci9vNmtPQ5b0stthZYLjdV0agLkuAQqyOPqd68yZ";
+    private static final String API_KEY = BuildConfig.NASA_API_KEY;
     private static final String URL = "https://api.nasa.gov/planetary/apod?count=5&api_key=" + API_KEY;
 
     @Override
@@ -91,7 +91,6 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.main_menu, menu);
-        // Tint the icon manually
         MenuItem item = menu.findItem(R.id.action_favorites);
         item.getIcon().setTint(getResources().getColor(R.color.space_gold, getTheme()));
         return true;
@@ -105,6 +104,4 @@ public class MainActivity extends AppCompatActivity {
         }
         return super.onOptionsItemSelected(item);
     }
-
-
 }

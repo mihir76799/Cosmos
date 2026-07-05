@@ -33,8 +33,9 @@ import java.util.Map;
 
 public class DetailActivity extends AppCompatActivity {
 
-    private static final String API_KEY = BuildConfig.ANTHROPIC_API_KEY;
-    private static final String CLAUDE_URL = "https://api.anthropic.com/v1/messages";
+    private static final String GEMINI_API_KEY = BuildConfig.GEMINI_API_KEY;
+    private static final String GEMINI_URL =
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
 
     private String currentImageUrl;
     private String currentTitle;
@@ -68,7 +69,7 @@ public class DetailActivity extends AppCompatActivity {
             if (favoritesManager.isFavorite(currentTitle)) {
                 favoritesManager.removeFavorite(currentTitle);
             } else {
-                favoritesManager.addFavorite(currentTitle);
+                favoritesManager.addFavorite(currentTitle, date, description, currentImageUrl);
             }
             updateFabIcon();
         });
@@ -110,21 +111,18 @@ public class DetailActivity extends AppCompatActivity {
                             bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream);
                             stream.close();
 
-                            // Convert file to secure URI via FileProvider
                             Uri imageUri = FileProvider.getUriForFile(
                                     DetailActivity.this,
                                     getPackageName() + ".fileprovider",
                                     imageFile
                             );
 
-                            // Build share text
                             String shareText = "🌌 " + currentTitle;
                             if (currentAiFact != null && !currentAiFact.isEmpty()) {
                                 shareText += "\n\n✨ " + currentAiFact;
                             }
                             shareText += "\n\nShared via Cosmos App";
 
-                            // Fire the share intent
                             Intent shareIntent = new Intent(Intent.ACTION_SEND);
                             shareIntent.setType("image/*");
                             shareIntent.putExtra(Intent.EXTRA_STREAM, imageUri);
@@ -146,25 +144,32 @@ public class DetailActivity extends AppCompatActivity {
         String prompt = "Give me one fascinating, lesser-known fact about this space event or topic in 2-3 sentences. Be specific and exciting. Topic: " + title + ". Context: " + description;
 
         try {
-            JSONObject body = new JSONObject();
-            body.put("model", "claude-sonnet-4-20250514");
-            body.put("max_tokens", 300);
+            JSONObject part = new JSONObject();
+            part.put("text", prompt);
 
-            JSONArray messages = new JSONArray();
-            JSONObject message = new JSONObject();
-            message.put("role", "user");
-            message.put("content", prompt);
-            messages.put(message);
-            body.put("messages", messages);
+            JSONArray parts = new JSONArray();
+            parts.put(part);
+
+            JSONObject content = new JSONObject();
+            content.put("parts", parts);
+
+            JSONArray contents = new JSONArray();
+            contents.put(content);
+
+            JSONObject body = new JSONObject();
+            body.put("contents", contents);
 
             JsonObjectRequest request = new JsonObjectRequest(
                     Request.Method.POST,
-                    CLAUDE_URL,
+                    GEMINI_URL,
                     body,
                     response -> {
                         try {
                             String aiText = response
-                                    .getJSONArray("content")
+                                    .getJSONArray("candidates")
+                                    .getJSONObject(0)
+                                    .getJSONObject("content")
+                                    .getJSONArray("parts")
                                     .getJSONObject(0)
                                     .getString("text");
                             currentAiFact = aiText; // save for sharing
@@ -180,7 +185,20 @@ public class DetailActivity extends AppCompatActivity {
                         }
                     },
                     error -> {
-                        aiView.setText("Could not reach Cosmos AI. Check your connection.");
+                        android.util.Log.e("CosmosAI", "Volley error class: " + error.getClass().getSimpleName());
+                        String errorDetail;
+                        if (error.networkResponse != null) {
+                            errorDetail = "HTTP " + error.networkResponse.statusCode;
+                            try {
+                                String errorBody = new String(error.networkResponse.data, "UTF-8");
+                                android.util.Log.e("CosmosAI", "API error body: " + errorBody);
+                            } catch (Exception ignored) {}
+                        } else {
+                            errorDetail = "no response - likely a real network/DNS issue";
+                        }
+                        android.util.Log.e("CosmosAI", "Volley error: " + errorDetail, error);
+
+                        aiView.setText("Cosmos AI error (" + errorDetail + "). Try again.");
                         aiView.setVisibility(View.VISIBLE);
                         aiButton.setText("✦ Ask Cosmos AI");
                         aiButton.setEnabled(true);
@@ -189,12 +207,19 @@ public class DetailActivity extends AppCompatActivity {
                 @Override
                 public Map<String, String> getHeaders() {
                     Map<String, String> headers = new HashMap<>();
-                    headers.put("x-api-key", API_KEY);
-                    headers.put("anthropic-version", "2023-06-01");
+                    headers.put("x-goog-api-key", GEMINI_API_KEY);
                     headers.put("Content-Type", "application/json");
                     return headers;
                 }
             };
+
+            request.setRetryPolicy(new com.android.volley.DefaultRetryPolicy(
+                    15000,
+                    1,
+                    1.0f
+            ));
+
+            queue.add(request);
 
             queue.add(request);
 
@@ -203,6 +228,7 @@ public class DetailActivity extends AppCompatActivity {
             aiView.setVisibility(View.VISIBLE);
         }
     }
+
     private void updateFabIcon() {
         if (favoritesManager.isFavorite(currentTitle)) {
             fabFavorite.setImageResource(R.drawable.ic_favorite);
