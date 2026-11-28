@@ -23,10 +23,7 @@ public class MainActivity extends AppCompatActivity {
     private RecyclerView recyclerView;
     private SpaceEventAdapter adapter;
     private List<SpaceEvent> events = new ArrayList<>();
-
-    private static final String API_KEY = BuildConfig.NASA_API_KEY;
-    private static final String URL = "https://api.nasa.gov/planetary/apod?count=5&api_key=" + API_KEY;
-
+    private static final String URL = "https://science.nasa.gov/wp-json/wp/v2/apod-basic?page=1&per_page=15";
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -59,15 +56,18 @@ public class MainActivity extends AppCompatActivity {
                 response -> {
                     Log.d("COSMOS", "Got response, length: " + response.length());
                     try {
-                        for (int i = 0; i < response.length(); i++) {
+                        for (int i = 0; i < response.length() && events.size() < 5; i++) {
                             org.json.JSONObject item = response.getJSONObject(i);
-                            String title = item.getString("title");
-                            String date = item.getString("date");
-                            String description = item.getString("explanation");
-                            String imageUrl = item.getString("url");
+                            if (!"image".equals(item.optString("media_type"))) continue;
+                            String imageUrl = item.optString("hdurl");
+                            if (imageUrl.isEmpty()) continue;
+                            String title = android.text.Html.fromHtml(item.optString("title"), android.text.Html.FROM_HTML_MODE_LEGACY).toString().trim();
+                            String description = android.text.Html.fromHtml(item.optString("explanation"), android.text.Html.FROM_HTML_MODE_LEGACY).toString().trim();
+                            String date = item.optString("date");
                             Log.d("COSMOS", "Event: " + title);
                             events.add(new SpaceEvent(title, date, description, imageUrl));
                         }
+
                         adapter.notifyDataSetChanged();
                         Log.d("COSMOS", "Adapter updated with " + events.size() + " events");
                     } catch (org.json.JSONException e) {

@@ -1,5 +1,4 @@
 package com.mihir.cosmos;
-
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.net.Uri;
@@ -11,7 +10,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
-
 import com.mihir.cosmos.BuildConfig;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.target.SimpleTarget;
@@ -218,8 +216,6 @@ public class DetailActivity extends AppCompatActivity {
                     1,
                     1.0f
             ));
-
-            queue.add(request);
 
             queue.add(request);
 
