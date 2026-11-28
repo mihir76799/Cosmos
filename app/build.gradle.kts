@@ -26,7 +26,7 @@ android {
             "\"${localProperties["ANTHROPIC_API_KEY"]}\""
         )
         buildConfigField("String", "GEMINI_API_KEY", "\"${localProperties["GEMINI_API_KEY"]}\"")
-        buildConfigField("String", "NASA_API_KEY", "\"${localProperties["NASA_API_KEY"]}\"")
+
     }
 
     buildFeatures {
