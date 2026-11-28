@@ -20,11 +20,6 @@ android {
         val localProperties = Properties()
         val localPropertiesFile = rootProject.file("local.properties")
         localPropertiesFile.inputStream().use { localProperties.load(it) }
-        buildConfigField(
-            "String",
-            "ANTHROPIC_API_KEY",
-            "\"${localProperties["ANTHROPIC_API_KEY"]}\""
-        )
         buildConfigField("String", "GEMINI_API_KEY", "\"${localProperties["GEMINI_API_KEY"]}\"")
 
     }
